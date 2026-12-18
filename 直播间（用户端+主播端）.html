@@ -1,0 +1,1493 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>xzhiyee直播 · 双端</title>
+<style>
+:root{
+  --bg:#0a0b0f; --card:#12141c; --line:rgba(255,255,255,.09); --line-soft:rgba(255,255,255,.055);
+  --text:#f2efe9; --muted:#9a9da9; --dim:#7a7e8d;
+  --gold:#d9c2a0; --gold-strong:#ecd9bb; --gold-soft:rgba(217,194,160,.13);
+  --violet:#ab9dd2; --green:#8fcfae; --danger:#e5989b;
+  --glass:blur(20px) saturate(140%);
+  --shadow:0 8px 28px rgba(0,0,0,.28);
+  --shadow-hover:0 18px 44px rgba(0,0,0,.44);
+  --ease:cubic-bezier(.22,.61,.36,1);
+  --danmu-size:22px; --danmu-alpha:1;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:
+    radial-gradient(900px 520px at 10% -10%, rgba(171,157,210,.12), transparent 62%),
+    radial-gradient(820px 480px at 92% 2%, rgba(217,194,160,.09), transparent 62%),
+    var(--bg);
+  background-attachment:fixed;color:var(--text);
+  font-family:"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;font-size:14px;
+  -webkit-font-smoothing:antialiased;letter-spacing:.2px;min-height:100vh;
+}
+button,input,textarea,select{font-family:inherit;font-size:14px;outline:none}
+button{
+  cursor:pointer;border:none;background:none;color:inherit;
+  transition:color .22s var(--ease),background .22s var(--ease),border-color .22s var(--ease),opacity .22s var(--ease);
+}
+button:focus-visible,input:focus-visible,textarea:focus-visible{
+  outline:2px solid rgba(217,194,160,.65);outline-offset:2px;
+}
+a{text-decoration:none;color:inherit}
+.hidden{display:none !important}
+.num{font-variant-numeric:tabular-nums}
+::selection{background:rgba(217,194,160,.28);color:#fff}
+::-webkit-scrollbar{width:7px;height:7px}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:8px}
+::-webkit-scrollbar-thumb:hover{background:rgba(217,194,160,.32)}
+::-webkit-scrollbar-track{background:transparent}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+
+/* ---------- 唯一顶栏 ---------- */
+.topbar{
+  height:60px;background:rgba(11,12,17,.84);backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);
+  border-bottom:1px solid var(--line);position:sticky;top:0;z-index:60;
+}
+.topbar-inner{
+  max-width:1360px;height:100%;margin:0 auto;padding:0 32px;
+  display:flex;align-items:center;gap:18px;
+}
+.logo{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:600;letter-spacing:.6px;white-space:nowrap;flex-shrink:0}
+.logo .dot{
+  width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#ecd9bb,#c9ae8d);
+  display:flex;align-items:center;justify-content:center;color:#171411;font-size:13px;
+}
+.logo em{font-style:normal;color:var(--gold);font-weight:600}
+.mode-tabs{
+  display:inline-flex;gap:4px;padding:3px;border-radius:10px;
+  background:rgba(255,255,255,.04);border:1px solid var(--line);flex-shrink:0;
+}
+.mode-tabs button{
+  padding:6px 15px;border-radius:7px;font-size:13px;color:var(--muted);font-weight:500;white-space:nowrap;
+}
+.mode-tabs button:hover{color:var(--text)}
+.mode-tabs button.on{background:var(--gold-soft);color:var(--gold-strong);font-weight:600}
+.spacer{flex:1}
+.search{
+  display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.045);border:1px solid var(--line);
+  border-radius:10px;padding:0 12px;height:36px;width:220px;transition:.25s var(--ease);
+}
+.search:focus-within{background:rgba(255,255,255,.075);border-color:rgba(217,194,160,.45)}
+.search input{border:none;background:transparent;width:100%;color:var(--text);font-size:13px}
+.search input::placeholder{color:var(--dim)}
+.search svg{width:15px;height:15px;fill:none;stroke:var(--muted);stroke-width:2;flex:none}
+.conn{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap;flex-shrink:0}
+.conn i{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block}
+.conn.off i{background:var(--danger)}
+.icon-btn{
+  height:36px;padding:0 12px;border-radius:9px;background:rgba(255,255,255,.045);border:1px solid var(--line);
+  display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;white-space:nowrap;flex-shrink:0;
+}
+.icon-btn:hover{background:var(--gold-soft);color:var(--gold-strong);border-color:rgba(217,194,160,.3)}
+.icon-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- 通用容器 ---------- */
+.wrap{max-width:1360px;margin:0 auto;padding:24px 32px 56px;animation:fade .3s var(--ease) both}
+
+/* ---------- 用户端：首页大厅 ---------- */
+.hero{
+  border-radius:18px;padding:28px 32px;color:var(--text);position:relative;overflow:hidden;margin-bottom:24px;
+  display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;
+  background:
+    radial-gradient(640px 280px at 88% 8%, rgba(171,157,210,.22), transparent 66%),
+    radial-gradient(560px 260px at 6% 110%, rgba(217,194,160,.15), transparent 66%),
+    linear-gradient(125deg,#16151f 0%,#1a1924 58%,#221c24 100%);
+  border:1px solid var(--line);box-shadow:var(--shadow);animation:rise .4s var(--ease) both;
+}
+.hero-copy{max-width:560px;position:relative;z-index:1}
+.hero h1{font-size:25px;margin:0 0 8px;font-weight:600;letter-spacing:.8px;text-wrap:balance}
+.hero p{margin:0;color:var(--muted);font-size:13px;line-height:1.65}
+.hero-stats{display:flex;align-items:center;gap:24px;position:relative;z-index:1}
+.hero-stats .stat-item{font-size:12px;color:var(--muted);padding-left:24px;border-left:1px solid var(--line)}
+.hero-stats .stat-item:first-child{padding-left:0;border-left:none}
+.hero-stats b{display:block;font-size:24px;font-weight:600;color:var(--gold-strong);margin-bottom:2px;font-variant-numeric:tabular-nums}
+
+.section-head{display:flex;align-items:center;gap:14px;margin:0 0 16px;flex-wrap:wrap}
+.section-head h2{font-size:18px;margin:0;font-weight:600;letter-spacing:.4px}
+.filter-tabs{display:inline-flex;gap:3px;padding:3px;border-radius:9px;background:var(--card);border:1px solid var(--line)}
+.filter-tabs button{padding:5px 12px;border-radius:6px;font-size:12px;color:var(--muted);font-weight:500;white-space:nowrap}
+.filter-tabs button:hover{color:var(--text)}
+.filter-tabs button.on{background:var(--gold-soft);color:var(--gold-strong);font-weight:600}
+.section-head .sync-hint{font-size:12px;color:var(--dim);margin-left:auto}
+.live-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--gold);margin-right:6px;vertical-align:middle}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(272px,1fr));gap:18px}
+.rcard{
+  background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;
+  box-shadow:var(--shadow);position:relative;display:flex;flex-direction:column;
+  transition:transform .28s var(--ease),box-shadow .28s var(--ease),border-color .28s var(--ease);
+}
+.rcard:hover{transform:translateY(-4px);box-shadow:var(--shadow-hover);border-color:rgba(217,194,160,.3)}
+.cover{height:154px;position:relative;display:flex;align-items:center;justify-content:center;color:#fff;overflow:hidden;cursor:pointer}
+.cover:after{
+  content:"";position:absolute;inset:auto 0 0 0;height:56px;pointer-events:none;
+  background:linear-gradient(180deg,transparent,rgba(8,9,13,.72));
+}
+.cover .initial{
+  font-size:50px;font-weight:500;opacity:.92;letter-spacing:2px;
+  transition:opacity .25s var(--ease),transform .3s var(--ease);
+}
+.rcard:hover .cover .initial{opacity:0;transform:scale(.9)}
+.cover .play-hint{
+  position:absolute;inset:0;background:rgba(8,9,13,.48);
+  display:flex;align-items:center;justify-content:center;gap:8px;font-weight:500;font-size:14px;
+  opacity:0;transition:opacity .25s var(--ease);z-index:1;
+}
+.rcard:hover .play-hint{opacity:1}
+.play-hint i{
+  width:36px;height:36px;border-radius:50%;background:linear-gradient(140deg,#ecd9bb,#c9ae8d);
+  color:#191510;display:flex;align-items:center;justify-content:center;font-size:14px;padding-left:2px;font-style:normal;
+}
+.cover-tag{
+  position:absolute;left:12px;bottom:10px;font-size:11px;font-weight:600;color:#dedad2;
+  letter-spacing:.4px;z-index:2;
+}
+.cover-tag.live{color:var(--gold-strong)}
+.gear{
+  position:absolute;right:10px;top:10px;width:30px;height:30px;border-radius:8px;
+  background:rgba(10,11,16,.6);border:1px solid rgba(255,255,255,.14);color:#e6e2da;
+  display:flex;align-items:center;justify-content:center;opacity:0;transition:.25s var(--ease);font-size:14px;z-index:4;
+}
+.rcard:hover .gear,.gear:focus-visible{opacity:1}
+.gear:hover{background:linear-gradient(140deg,#ecd9bb,#c9ae8d);color:#1a1611}
+@media(hover:none){.gear{opacity:.9}}
+
+.cbody{padding:14px 16px 15px;display:flex;flex-direction:column;gap:8px;flex:1}
+.rname{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.rname:hover{color:var(--gold-strong)}
+.rmeta{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.rmeta .badge{margin-left:auto;font-size:11px;font-weight:600;white-space:nowrap}
+.b0{color:var(--muted)}.b1{color:var(--gold-strong)}.b2{color:var(--green)}
+.qfooter{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  border-top:1px solid var(--line-soft);padding-top:9px;margin-top:auto;font-size:11px;color:var(--dim);
+}
+.qfooter .qlist{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--violet)}
+.qfooter .qcfg{color:var(--green);flex:none}
+.empty{
+  grid-column:1/-1;text-align:center;padding:64px 20px;color:var(--muted);
+  background:var(--card);border:1px dashed var(--line);border-radius:16px;
+}
+.empty b{display:block;color:var(--text);font-size:16px;margin-bottom:8px;font-weight:600}
+
+/* ---------- 用户端：直播间 ---------- */
+.room-top{display:flex;align-items:center;gap:14px;margin-bottom:16px;flex-wrap:wrap}
+.back{
+  display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:10px;background:var(--card);
+  border:1px solid var(--line);font-weight:500;color:var(--muted);white-space:nowrap;
+}
+.back:hover{color:var(--gold-strong);border-color:rgba(217,194,160,.38)}
+.rtitle{font-size:20px;font-weight:600;letter-spacing:.4px}
+.rsub{font-size:12px;color:var(--muted);margin-top:3px;font-variant-numeric:tabular-nums}
+.room-layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:stretch}
+body.theater .room-layout{grid-template-columns:minmax(0,1fr)}
+body.theater .chat-col{display:none}
+body.theater .wrap{max-width:none;padding-left:24px;padding-right:24px}
+body.theater .stage{aspect-ratio:auto;height:min(74vh,760px)}
+.panel{
+  background:var(--card);border:1px solid var(--line);border-radius:16px;
+  box-shadow:var(--shadow);overflow:hidden;
+}
+.stage{position:relative;background:#08090d;aspect-ratio:16/9;overflow:hidden}
+.stage video{width:100%;height:100%;display:block;background:#08090d;object-fit:contain}
+.stage:fullscreen{aspect-ratio:auto;height:100%}
+.stage:fullscreen video{height:100%}
+#stageOverlay{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;background:radial-gradient(circle at 50% 40%,#171622,#08090d 75%);color:var(--text);font-size:16px;
+  text-align:center;padding:24px;z-index:5;
+}
+#stageOverlay .sub{font-size:12px;color:var(--muted);line-height:1.75;max-width:420px}
+#stageOverlay .ov-icon{
+  width:54px;height:54px;border-radius:50%;
+  background:rgba(217,194,160,.12);border:1px solid rgba(217,194,160,.26);
+  display:flex;align-items:center;justify-content:center;font-size:20px;color:var(--gold-strong);
+}
+#stageOverlay button{
+  margin-top:6px;background:linear-gradient(135deg,#ecd9bb,#c9ae8d);color:#1a1611;
+  padding:8px 20px;border-radius:9px;font-weight:700;font-size:13px;
+}
+#stageOverlay button:hover{filter:brightness(1.06)}
+#bufferingBar{
+  position:absolute;top:14px;left:14px;background:rgba(10,11,16,.78);border:1px solid var(--line);
+  color:var(--text);font-size:12px;padding:5px 11px;border-radius:6px;z-index:6;pointer-events:none;
+}
+#danmuLayer{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:4;opacity:var(--danmu-alpha)}
+.danmu{
+  position:absolute;white-space:nowrap;font-size:var(--danmu-size);font-weight:600;color:#fff;
+  text-shadow:0 2px 8px rgba(0,0,0,.92),0 0 2px #000;will-change:transform;animation:fly linear forwards;
+}
+@keyframes fly{from{transform:translateX(var(--fly-from,100vw))}to{transform:translateX(var(--fly-to,-100%))}}
+.live-badge{
+  position:absolute;top:14px;right:14px;z-index:6;background:#ecd9bb;color:#1a1611;
+  font-size:11px;font-weight:800;padding:4px 9px;border-radius:6px;letter-spacing:.8px;pointer-events:none;
+}
+
+/* 控制条 */
+.ctrlbar{display:flex;align-items:center;gap:4px;padding:9px 12px;border-top:1px solid var(--line-soft);flex-wrap:wrap}
+.cbtn{
+  height:34px;min-width:34px;padding:0 9px;border-radius:8px;color:var(--muted);
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:12px;font-weight:500;white-space:nowrap;
+}
+.cbtn:hover{background:rgba(255,255,255,.07);color:var(--gold-strong)}
+.cbtn.on{background:var(--gold-soft);color:var(--gold-strong)}
+.cbtn.off{color:var(--dim)}
+.cbtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.vol{display:flex;align-items:center;gap:6px}
+.vol input{width:76px;accent-color:var(--gold);cursor:pointer}
+.ctrl-spacer{flex:1}
+.pop{position:relative;display:flex;align-items:center;gap:4px}
+.menu{
+  position:absolute;bottom:42px;right:0;background:rgba(20,21,29,.96);backdrop-filter:var(--glass);
+  border:1px solid var(--line);border-radius:12px;box-shadow:0 20px 50px rgba(0,0,0,.55);
+  padding:6px;min-width:155px;z-index:30;
+}
+.menu .q-item{display:block;width:100%;text-align:left;padding:8px 11px;border-radius:7px;font-size:13px}
+.menu .q-item:hover{background:rgba(255,255,255,.06)}
+.menu .q-item.active{color:var(--gold-strong);background:var(--gold-soft);font-weight:600}
+.menu .q-tip{font-size:11px;color:var(--muted);padding:8px 11px;border-top:1px solid var(--line-soft);line-height:1.55;max-width:195px}
+.dset{
+  position:absolute;bottom:42px;right:0;width:244px;background:rgba(20,21,29,.96);backdrop-filter:var(--glass);
+  border:1px solid var(--line);border-radius:12px;box-shadow:0 20px 50px rgba(0,0,0,.55);padding:14px;z-index:30;
+}
+.dset h4{margin:0 0 10px;font-size:13px;font-weight:600}
+.dset label{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin:10px 0 5px}
+.dset input[type=range]{width:100%;accent-color:var(--gold)}
+.dset .seg{display:flex;gap:5px}
+.dset .seg button{flex:1;padding:6px 0;border-radius:7px;background:rgba(255,255,255,.05);font-size:11px;color:var(--muted)}
+.dset .seg button.on{background:var(--gold-soft);color:var(--gold-strong);font-weight:600}
+.inforow{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px;
+  border-top:1px solid var(--line-soft);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;
+}
+.inforow .sep{color:var(--dim)}
+.inforow b{color:var(--text);font-weight:600}
+#statLine{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--dim);font-family:Consolas,Monaco,monospace;font-size:11.5px}
+
+/* 聊天栏 */
+.chat-col{display:flex;flex-direction:column;height:100%;min-height:460px}
+.chat-head{display:flex;align-items:center;gap:8px;padding:13px 16px;border-bottom:1px solid var(--line-soft);font-weight:600;flex:none}
+.chat-head small{font-weight:400;color:var(--muted);margin-left:auto;font-size:11px}
+#chatLog{flex:1 1 0;overflow-y:auto;padding:12px 16px;font-size:13px;line-height:1.85;min-height:260px}
+#chatLog .msg{padding:5px 0;border-bottom:1px dashed rgba(255,255,255,.06);word-break:break-word}
+#chatLog .msg .t{color:var(--dim);font-size:11px;margin-right:6px;font-variant-numeric:tabular-nums}
+#chatLog .sys{color:var(--muted);font-size:12px}
+#chatLog .ok{color:var(--green)}
+#chatLog .warn{color:var(--gold-strong)}
+#chatLog .bad{color:var(--danger)}
+.chat-send{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line-soft);flex:none}
+.chat-send input{
+  flex:1;background:#0a0b0f;border:1px solid var(--line);border-radius:9px;
+  padding:8px 11px;color:var(--text);transition:.22s var(--ease);font-size:13px;
+}
+.chat-send input::placeholder{color:var(--dim)}
+.chat-send input:focus{border-color:rgba(217,194,160,.48)}
+.chat-send button{
+  background:linear-gradient(135deg,#ecd9bb,#c9ae8d);color:#1a1611;padding:0 16px;
+  border-radius:9px;font-weight:700;font-size:13px;white-space:nowrap;
+}
+.chat-send button:hover{filter:brightness(1.06)}
+
+.reco{margin-top:26px}
+.reco-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.mini{
+  display:flex;gap:11px;align-items:center;background:var(--card);border:1px solid var(--line);
+  border-radius:12px;padding:10px;cursor:pointer;transition:border-color .22s var(--ease),transform .22s var(--ease);
+}
+.mini:hover{border-color:rgba(217,194,160,.34);transform:translateY(-2px)}
+.mini .thumb{
+  width:50px;height:40px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+  color:#fff;font-weight:500;font-size:17px;flex:none;
+}
+.mini .mt{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
+.mini .ms{font-size:11px;color:var(--muted);margin-top:3px}
+
+/* ---------- 主播端：开播工作台 ---------- */
+.page-head{margin-bottom:20px;animation:rise .4s var(--ease) both}
+.page-head h1{font-size:23px;font-weight:600;margin:0 0 6px}
+.page-head p{margin:0;font-size:13px;color:var(--muted);line-height:1.65}
+.anchor-layout{display:grid;grid-template-columns:340px minmax(0,1fr);gap:20px;align-items:start}
+.panel-head{display:flex;align-items:center;gap:9px;padding:15px 18px;border-bottom:1px solid var(--line-soft)}
+.panel-head h2{margin:0;font-size:14px;font-weight:600;letter-spacing:.4px}
+.panel-head small{margin-left:auto;font-size:11px;color:var(--dim);font-weight:400;font-variant-numeric:tabular-nums}
+#anchorRoomList{padding:10px;max-height:600px;overflow-y:auto}
+.ritem{
+  display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:11px;cursor:pointer;
+  border:1px solid transparent;transition:background .22s var(--ease),border-color .22s var(--ease);
+}
+.ritem:hover{background:rgba(255,255,255,.045)}
+.ritem.on{background:var(--gold-soft);border-color:rgba(217,194,160,.3)}
+.ritem .thumb{
+  width:40px;height:40px;border-radius:10px;flex:none;display:flex;align-items:center;
+  justify-content:center;font-size:17px;font-weight:500;color:#f2efe9;
+}
+.ritem .rmeta{min-width:0;flex:1}
+.ritem .rname-a{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:4px}
+.ritem .rsub-a{font-size:11px;color:var(--dim);display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+.ritem .st{font-weight:600;white-space:nowrap}
+.st0{color:var(--muted)}.st1{color:var(--green)}.st2{color:var(--violet)}
+.ritem .arrow{font-size:14px;color:var(--dim)}
+.ritem.on .arrow{color:var(--gold)}
+.list-empty{padding:48px 18px;text-align:center;color:var(--muted);font-size:12px;line-height:1.9}
+
+.addr-body{padding:22px 24px 24px}
+.addr-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.addr-title{display:flex;align-items:center;gap:10px}
+.addr-title h3{margin:0;font-size:17px;font-weight:600}
+.addr-title .rid{font-size:12px;color:var(--gold);font-variant-numeric:tabular-nums}
+.addr-actions{display:flex;gap:8px;flex-wrap:wrap}
+.act-btn{
+  height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--line);
+  background:rgba(255,255,255,.045);color:var(--text);font-size:12px;font-weight:500;white-space:nowrap;
+}
+.act-btn:hover{border-color:rgba(217,194,160,.4);color:var(--gold-strong)}
+.act-btn.soft{background:var(--gold-soft);border-color:rgba(217,194,160,.25);color:var(--gold-strong)}
+.addr-desc{font-size:12px;color:var(--muted);line-height:1.7;margin:0 0 18px}
+.field{margin-bottom:16px}
+.field label{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-bottom:7px}
+.field label b{color:var(--gold-strong);font-weight:600}
+.field label span{margin-left:auto;font-size:11px;color:var(--dim)}
+.input-row{display:flex;gap:8px;align-items:stretch}
+.field-input{
+  flex:1;min-width:0;height:44px;border-radius:10px;padding:0 14px;
+  background:#0a0b0f;border:1px solid var(--line);color:var(--text);
+  font-family:Consolas,Monaco,"Courier New",monospace;font-size:13px;letter-spacing:.2px;
+  transition:border-color .22s var(--ease);
+}
+.field-input:focus{border-color:rgba(217,194,160,.55)}
+.field-input::placeholder{color:var(--dim)}
+.field-input[readonly]{cursor:text}
+.copy-btn{
+  height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);
+  background:rgba(255,255,255,.05);color:var(--text);font-size:12px;font-weight:600;white-space:nowrap;flex:none;
+}
+.copy-btn:hover:not(:disabled){border-color:rgba(217,194,160,.45);color:var(--gold-strong)}
+.copy-btn.pri{background:linear-gradient(135deg,#ecd9bb,#c9ae8d);color:#1a1611;border:none}
+.copy-btn.pri:hover:not(:disabled){filter:brightness(1.06);color:#1a1611}
+.copy-btn:disabled{opacity:.45;cursor:not-allowed}
+.split-line{height:1px;background:var(--line-soft);margin:20px 0 16px}
+.hint-box{font-size:12px;color:var(--muted);line-height:1.9}
+.hint-box b{color:var(--gold-strong);font-weight:600}
+.hint-box code{font-family:Consolas,Monaco,monospace;color:var(--violet);font-size:11.5px}
+#addrEmpty{padding:76px 24px;text-align:center;color:var(--muted);animation:fade .3s var(--ease)}
+#addrEmpty .ic{
+  width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.05);border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;font-size:20px;color:var(--gold);margin:0 auto 14px;
+}
+#addrEmpty b{display:block;color:var(--text);font-size:15px;font-weight:600;margin-bottom:6px}
+#addrEmpty p{margin:0;font-size:12px;line-height:1.85}
+
+/* ---------- 弹窗 & 提示 ---------- */
+.mask{
+  position:fixed;inset:0;background:rgba(5,6,9,.7);backdrop-filter:blur(7px);z-index:100;
+  display:flex;align-items:center;justify-content:center;padding:20px;animation:fade .22s var(--ease) both;
+}
+.modal{
+  background:#14161f;border:1px solid var(--line);border-radius:16px;
+  width:min(520px,100%);box-shadow:0 28px 80px rgba(0,0,0,.62);overflow:hidden;animation:rise .28s var(--ease) both;
+}
+.modal-head{padding:18px 22px 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line-soft)}
+.modal-head h3{margin:0;font-size:16px;font-weight:600}
+.modal-head .x{margin-left:auto;font-size:20px;color:var(--muted);width:30px;height:30px;border-radius:8px}
+.modal-head .x:hover{background:rgba(255,255,255,.07);color:var(--text)}
+.modal-body{padding:6px 22px 10px}
+.modal-body label{display:block;font-size:12px;color:var(--muted);margin:12px 0 6px}
+.modal-body input,.modal-body textarea{
+  width:100%;background:#0a0b0f;border:1px solid var(--line);border-radius:9px;
+  padding:9px 12px;color:var(--text);resize:vertical;transition:.22s var(--ease);
+}
+.modal-body input:focus,.modal-body textarea:focus{border-color:rgba(217,194,160,.5)}
+.modal-body textarea{height:88px;font-family:Consolas,Monaco,monospace;font-size:12px;line-height:1.6}
+.modal-body .hint{font-size:11px;color:var(--dim);line-height:1.65;margin-top:6px}
+.modal-err{
+  margin-top:10px;padding:9px 12px;border-radius:9px;font-size:12px;
+  background:rgba(229,152,155,.1);border:1px solid rgba(229,152,155,.28);color:var(--danger);
+}
+.modal-foot{padding:14px 22px 18px;display:flex;gap:8px;justify-content:flex-end;border-top:1px solid var(--line-soft)}
+.mbtn{padding:8px 16px;border-radius:9px;font-weight:600;font-size:13px;background:rgba(255,255,255,.06);color:var(--muted)}
+.mbtn:hover{background:rgba(255,255,255,.1);color:var(--text)}
+.mbtn.pri{background:linear-gradient(135deg,#ecd9bb,#c9ae8d);color:#1a1611}
+.mbtn.pri:hover{filter:brightness(1.06);color:#1a1611}
+.mbtn.danger{color:var(--danger);background:rgba(229,152,155,.1);margin-right:auto}
+#toast{
+  position:fixed;left:50%;bottom:32px;transform:translateX(-50%) translateY(16px);
+  background:rgba(26,28,36,.95);border:1px solid var(--line);color:var(--text);
+  padding:10px 18px;border-radius:10px;font-size:13px;opacity:0;transition:.28s var(--ease);z-index:200;
+  pointer-events:none;box-shadow:0 12px 32px rgba(0,0,0,.45);
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media(max-width:1050px){
+  .room-layout{grid-template-columns:minmax(0,1fr)}
+  .chat-col{height:auto;min-height:320px}
+  #chatLog{max-height:280px}
+}
+@media(max-width:900px){
+  .anchor-layout{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:760px){
+  .topbar-inner{padding:0 12px;gap:8px}
+  .logo{font-size:15px;gap:6px}
+  .logo .dot{width:24px;height:24px;font-size:11px;border-radius:7px}
+  .mode-tabs button{padding:5px 8px;font-size:11.5px}
+  .search,.conn{display:none}
+  .icon-btn{width:34px;height:34px;padding:0;justify-content:center}
+  .icon-btn span{display:none}
+  .wrap{padding:18px 14px 44px}
+  .hero{padding:20px;gap:16px}
+  .hero-stats{gap:16px;width:100%;justify-content:space-between}
+  .hero-stats .stat-item{padding-left:14px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+}
+</style>
+<!-- 本地 flv.min.js（与本页同目录），离线可用 -->
+<script src="flv.min.js"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="logo" style="cursor:pointer" onclick="goHome()"><span class="dot" aria-hidden="true">▶</span>xzhiyee<em>直播</em></div>
+    <div class="mode-tabs" role="tablist" aria-label="双端切换">
+      <button id="tabUser" type="button" role="tab" aria-selected="true" class="on" onclick="switchMode('user')">用户端 · 观看</button>
+      <button id="tabAnchor" type="button" role="tab" aria-selected="false" onclick="switchMode('anchor')">主播端 · 开播</button>
+    </div>
+    <div class="spacer"></div>
+    <div class="search" id="topSearchBox">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="searchInput" aria-label="搜索直播间" placeholder="搜索直播间" oninput="renderCards()">
+    </div>
+    <div class="conn" id="conn"><i aria-hidden="true"></i><span>连接中…</span></div>
+    <button class="icon-btn" type="button" aria-label="刷新房间状态" title="刷新房间状态" onclick="refreshCurrentMode()">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+      <span>刷新</span>
+    </button>
+  </div>
+</header>
+
+<!-- ============ 视图一：用户端 · 首页大厅 ============ -->
+<main class="wrap" id="homeView">
+  <section class="hero">
+    <div class="hero-copy">
+      <h1>发现正在发生的精彩</h1>
+      <p>选择一间直播间即刻进入观看 HTTP-FLV 实时画面与弹幕互动，房间状态自动同步。</p>
+    </div>
+    <div class="hero-stats">
+      <div class="stat-item"><b id="statTotal">0</b>全部房间</div>
+      <div class="stat-item"><b id="statLive">0</b>正在直播</div>
+      <div class="stat-item"><b id="statCfg">0</b>已配置流地址</div>
+    </div>
+  </section>
+
+  <div class="section-head">
+    <h2>全部直播间</h2>
+    <div class="filter-tabs" role="tablist" aria-label="状态筛选">
+      <button type="button" role="tab" aria-selected="true" class="on" data-status="all" onclick="setStatusFilter('all',this)">全部</button>
+      <button type="button" role="tab" aria-selected="false" data-status="1" onclick="setStatusFilter('1',this)">直播中</button>
+      <button type="button" role="tab" aria-selected="false" data-status="0" onclick="setStatusFilter('0',this)">未开播</button>
+    </div>
+    <span class="sync-hint" id="hallHint"><span class="live-dot" aria-hidden="true"></span>状态自动同步</span>
+  </div>
+  <div class="grid" id="roomGrid"></div>
+</main>
+
+<!-- ============ 视图二：用户端 · 直播间 ============ -->
+<main class="wrap hidden" id="roomView">
+  <div class="room-top">
+    <button class="back" type="button" onclick="goHome()">← 返回大厅</button>
+    <div>
+      <div class="rtitle" id="roomTitle">直播间</div>
+      <div class="rsub" id="roomSub">—</div>
+    </div>
+    <span class="badge b0" id="roomBadge" style="margin-left:auto;font-size:12px;font-weight:600">未开播</span>
+  </div>
+
+  <div class="room-layout">
+    <div class="player-col">
+      <div class="panel">
+        <div class="stage" id="stage">
+          <video id="video" autoplay muted playsinline></video>
+          <div id="danmuLayer"></div>
+          <div class="live-badge hidden" id="liveBadge">LIVE</div>
+          <div id="bufferingBar" hidden>缓冲中…</div>
+          <div id="stageOverlay"><div class="ov-icon" aria-hidden="true">▶</div><div>正在进入直播间…</div></div>
+        </div>
+
+        <div class="ctrlbar">
+          <button class="cbtn" type="button" id="playBtn" aria-label="播放或暂停" title="播放 / 暂停" onclick="togglePlay()">
+            <svg viewBox="0 0 24 24"><polygon points="7,4 20,12 7,20" fill="currentColor" stroke="none"/></svg>
+          </button>
+          <div class="vol">
+            <button class="cbtn" type="button" id="muteBtn" aria-label="静音开关" title="静音" onclick="toggleMute()">
+              <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9a4 4 0 0 1 0 6"/></svg>
+            </button>
+            <input type="range" id="volRange" aria-label="音量调节" min="0" max="1" step="0.05" value="1" oninput="onVolume()">
+          </div>
+          <button class="cbtn" type="button" title="重新拉流" onclick="retryPlay()">
+            <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>重试
+          </button>
+          <div class="ctrl-spacer"></div>
+
+          <div class="pop">
+            <button class="cbtn on" type="button" id="qualityBtn" onclick="toggleMenu('qualityMenu')">原画 ▾</button>
+            <div class="menu hidden" id="qualityMenu"></div>
+          </div>
+          <div class="pop">
+            <button class="cbtn on" type="button" id="danmuBtn" title="弹幕开关" onclick="toggleDanmu()">弹幕</button>
+            <button class="cbtn" type="button" aria-label="弹幕设置" title="弹幕设置" onclick="toggleMenu('dsetMenu')">⚙</button>
+            <div class="dset hidden" id="dsetMenu">
+              <h4>弹幕设置</h4>
+              <label><span>字号</span><span class="num" id="sizeVal">22px</span></label>
+              <input type="range" id="sizeRange" aria-label="弹幕字号" min="14" max="38" value="22" oninput="onDanmuSize()">
+              <label><span>不透明度</span><span class="num" id="alphaVal">100%</span></label>
+              <input type="range" id="alphaRange" aria-label="弹幕不透明度" min="0.2" max="1" step="0.1" value="1" oninput="onDanmuAlpha()">
+              <label><span>显示区域</span></label>
+              <div class="seg" id="areaSeg">
+                <button type="button" data-v="quarter" onclick="onDanmuArea('quarter')">顶部 1/4</button>
+                <button type="button" data-v="half" onclick="onDanmuArea('half')">半屏</button>
+                <button type="button" data-v="full" class="on" onclick="onDanmuArea('full')">全屏</button>
+              </div>
+              <label><span>滚动方向</span></label>
+              <div class="seg" id="dirSeg">
+                <button type="button" data-v="ltr" class="on" onclick="onDanmuDir('ltr')">左 → 右</button>
+                <button type="button" data-v="rtl" onclick="onDanmuDir('rtl')">右 → 左</button>
+              </div>
+            </div>
+          </div>
+          <button class="cbtn" type="button" id="theaterBtn" title="剧场模式" onclick="toggleTheater()">剧场</button>
+          <button class="cbtn" type="button" title="画中画" onclick="togglePip()">画中画</button>
+          <button class="cbtn" type="button" title="截图" onclick="capture()">截图</button>
+          <button class="cbtn" type="button" aria-label="全屏" title="全屏" onclick="toggleFullscreen()">
+            <svg viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg>
+          </button>
+        </div>
+
+        <div class="inforow">
+          <span>房间 <b id="infoId">—</b></span>
+          <span class="sep" aria-hidden="true">·</span>
+          <span>主播 <b id="infoAnchor">—</b></span>
+          <span class="sep" aria-hidden="true">·</span>
+          <span id="infoQuality">原画</span>
+          <span id="statLine">—</span>
+        </div>
+      </div>
+    </div>
+
+    <aside class="panel chat-col">
+      <div class="chat-head">互动聊天 <small id="wsState">未连接</small></div>
+      <div id="chatLog"></div>
+      <div class="chat-send">
+        <input id="danmuInput" aria-label="输入弹幕" placeholder="发个弹幕试试…" onkeydown="if(event.key==='Enter')sendDanmu()">
+        <button type="button" onclick="sendDanmu()">发送</button>
+      </div>
+    </aside>
+  </div>
+
+  <section class="reco">
+    <div class="section-head"><h2>其他直播间</h2><span class="sync-hint" style="margin-left:0">点击卡片快速切换</span></div>
+    <div class="reco-grid" id="recoGrid"></div>
+  </section>
+</main>
+
+<!-- ============ 视图三：主播端 · 开播工作台 ============ -->
+<main class="wrap hidden" id="anchorView">
+  <div class="page-head">
+    <h1>开播管理</h1>
+    <p>选择你的直播间，一键复制下方两栏地址填入 OBS「设置 → 串流」，再添加采集设备即可开始推流。</p>
+  </div>
+
+  <div class="anchor-layout">
+    <div class="panel">
+      <div class="panel-head"><h2>我的直播间</h2><small id="anchorRoomCount">—</small></div>
+      <div id="anchorRoomList"><div class="list-empty">正在加载房间列表…</div></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>推流地址</h2><small>OBS 设置 → 串流</small></div>
+
+      <div id="addrEmpty">
+        <div class="ic" aria-hidden="true">◱</div>
+        <b>尚未选择直播间</b>
+        <p>点击左侧房间，查看该房间的推流服务器与串流密钥。<br>每个直播间拥有独立的防盗链推流地址。</p>
+      </div>
+
+      <div class="addr-body hidden" id="addrBody">
+        <div class="addr-top">
+          <div class="addr-title"><h3 id="addrRoomName">—</h3><span class="rid" id="addrRoomId">—</span></div>
+          <div class="addr-actions">
+            <button class="act-btn" type="button" onclick="refreshCurrentPushUrl()">⟳ 刷新签名</button>
+            <button class="act-btn soft" type="button" onclick="copyFullPushUrl()">复制完整推流地址</button>
+          </div>
+        </div>
+        <p class="addr-desc">下列两栏与 OBS「设置 → 串流」中的两个输入框一一对应，点击右侧按钮可直接复制。</p>
+
+        <div class="field">
+          <label for="fServer"><b>服务器</b>（OBS「服务器」栏）<span>RTMP 地址</span></label>
+          <div class="input-row">
+            <input class="field-input" id="fServer" readonly placeholder="—" onclick="this.select()">
+            <button class="copy-btn" type="button" onclick="copyField('fServer','服务器地址',this)">复制</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="fKey"><b>串流密钥</b>（OBS「串流密钥」栏）<span>含防盗链签名</span></label>
+          <div class="input-row">
+            <input class="field-input" id="fKey" readonly placeholder="—" onclick="this.select()">
+            <button class="copy-btn pri" type="button" id="copyKeyBtn" onclick="copyField('fKey','串流密钥',this)" disabled>复制密钥</button>
+          </div>
+        </div>
+
+        <div class="split-line"></div>
+        <div class="hint-box">
+          采集设备在 OBS 主界面「来源」中添加（视频采集设备 / 显示器采集 / 窗口采集），与推流地址无关。<br>
+          <b>注意：</b>串流密钥必须完整包含 <code>?txSecret=…&amp;txTime=…</code>，只填 streamKey 会被服务端 <code>on_publish</code> 拒绝推流。<br>
+          签名有效期 24 小时，过期后点击上方「刷新签名」或重新选择房间即可获取新地址。
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- 房间流地址设置弹窗 -->
+<div class="mask hidden" id="settingMask" role="dialog" aria-modal="true" onclick="if(event.target===this)closeSettings()">
+  <div class="modal">
+    <div class="modal-head"><h3>房间流地址设置</h3><span id="setRoomName" style="color:var(--muted);font-size:12px"></span>
+      <button class="x" type="button" aria-label="关闭" onclick="closeSettings()">×</button></div>
+    <div class="modal-body">
+      <label for="setPlayUrl">播放地址（完整 FLV / HLS 地址）</label>
+      <input id="setPlayUrl" placeholder="留空则按房间 streamKey 自动生成 SRS 地址">
+      <div class="hint">保存后写入后端数据库，进入房间时由接口下发，页面不直接暴露地址本身。</div>
+      <label for="setQualityUrls">清晰度地址（可选，JSON 对象）</label>
+      <textarea id="setQualityUrls" placeholder='{"原画":"http://127.0.0.1:8080/live/a.flv","高清":"http://127.0.0.1:8080/live/a_hd.flv"}'></textarea>
+      <div class="hint">键为清晰度名称，值为完整地址；不填时播放器只有「原画」一项。</div>
+      <div class="modal-err hidden" id="settingErr"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="mbtn danger" type="button" onclick="clearSettings()">清空配置</button>
+      <button class="mbtn" type="button" onclick="closeSettings()">取消</button>
+      <button class="mbtn pri" type="button" id="saveSettingBtn" onclick="saveSettings()">保存到后端</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const qs = new URLSearchParams(location.search);
+const BACKEND = (qs.get('backend') || localStorage.getItem('live_backend') || 'http://212.129.223.160:9090').replace(/\/+$/, '');
+const PUSH_SERVER = (qs.get('server') || 'rtmp://212.129.223.160/live').replace(/\/+$/, '');
+const api = p => BACKEND + p;
+const wsBase = () => BACKEND.replace(/^http/, 'ws');
+const STATUS = {0:'未开播',1:'直播中',2:'已结束'};
+const COVERS = [
+  'linear-gradient(145deg,#2a2740,#4a4266 55%,#6b5b7d)',
+  'linear-gradient(145deg,#3a2c2c,#6b4c48 55%,#9a7367)',
+  'linear-gradient(145deg,#20333a,#35565c 55%,#568086)',
+  'linear-gradient(145deg,#282b45,#414a73 55%,#66719b)',
+  'linear-gradient(145deg,#3a2b3c,#624463 55%,#8e6789)',
+  'linear-gradient(145deg,#33302a,#5c5343 55%,#8c7c60)'
+];
+const coverOf = id => COVERS[Number(id) % COVERS.length];
+
+const PREF_KEY = 'live_client_prefs_v1';
+let prefs = {volume:1, muted:true, danmu:true, danmuSize:22, danmuAlpha:1, danmuArea:'full', danmuDir:'ltr', theater:false};
+try { Object.assign(prefs, JSON.parse(localStorage.getItem(PREF_KEY) || '{}')); } catch (e) {}
+const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) {} };
+
+let currentMode = 'user';
+let rooms = {}, roomOrder = [], currentRoomId = null, statusFilter = 'all';
+let playInfo = null, currentUrl = '', currentQuality = '', qualityNames = [], qualityMap = {};
+let flvPlayer = null, ws = null, noDataTimer = null, statsTimer = null, retryTimer = null;
+let playToken = 0, routeToken = 0, startedAt = 0, lastDataAt = 0, gotPicture = false, lastSpeed = 0;
+const NO_DATA_TIMEOUT = 20000;   // 首帧给 20 秒窗口，带宽紧张时过早销毁重建只会不断新增会话
+const MAX_RETRY = 3, RETRY_DELAY = [2000, 4000, 8000];
+let retryCount = 0, autoRetrying = false;
+let pageClosing = false;
+let hallTimer = null, statusWs = null, statusWsOk = false;
+const HALL_IV_HOME = 20000;
+const video = $('video');
+
+/* ===== HTTP-FLV 连接生命周期（修复切页/最小化后重复拉流） =====
+   flv.min.js 的 FetchStreamLoader.abort() 在 Chrome + kBuffering 时故意不调用
+   AbortController.abort()，只置 _requestAbort 标记，fetch 长连接不会真正断开，
+   SRS 侧 flv-play 会话一直 alive；每次切回页面又新建一条 → 同一路流被复制多份。
+   因此改为「保持同一条连接、只在关闭/离开时释放 + SRS API 兜底踢会话」。 */
+let playAbort = null, flvSessionUrl = '', playInfoSeq = 0;
+const nativeFetch = window.fetch.bind(window);
+window.fetch = function(input, init){
+  try{
+    const u = typeof input === 'string' ? input : (input && input.url);
+    // 前缀匹配：兼容 flv.js seekHandler 在 URL 后追加 range 参数的情况
+    if(playAbort && u && flvSessionUrl && u.indexOf(flvSessionUrl.split('?')[0]) === 0)
+      init = Object.assign({}, init, {signal: playAbort.signal});
+  }catch(e){}
+  return nativeFetch(input, init);
+};
+/* SRS HTTP API（默认 1985）：stopFlv 时主动踢掉本页刚断开的 flv-play 会话。
+   Chrome 下 fetch abort 不保证关闭 TCP，SRS 会留下 alive 的僵尸会话；
+   用会话存活时长反查并 DELETE 是最后一道兜底。生产环境 1985 不开放时静默失败，不影响播放。 */
+const SRS_API_BASE = (()=>{try{return 'http://'+new URL(BACKEND).hostname+':1985';}catch(e){return '';}})();
+let myClientId = null;
+// 播放建立后立刻记下本页的 flv-play client id（刚注册的会话 alive 最小）
+function captureOwnSession(){
+  if(!SRS_API_BASE)return;
+  fetch(SRS_API_BASE+'/api/v1/clients/?count=100').then(r=>r.json()).then(d=>{
+    const list=(d.clients||[]).filter(x=>x.type==='flv-play'&&x.alive<3).sort((a,b)=>a.alive-b.alive);
+    if(list.length)myClientId=list[0].id;
+  }).catch(()=>{});
+}
+// keepalive 保证 pagehide 卸载时 DELETE 仍能发出；1985 不开放时静默失败
+function kickOwnFlvSession(){
+  if(!SRS_API_BASE||!myClientId)return;
+  const id=myClientId;myClientId=null;
+  try{fetch(SRS_API_BASE+'/api/v1/clients/'+id,{method:'DELETE',keepalive:true}).catch(()=>{});}catch(e){}
+}
+
+/* 自动播放策略：无用户手势时带声音的 play() 会被 Chrome 拒绝（NotAllowedError），
+   "直接刷新"正是这种情况，旧逻辑会走无画面超时 → 多次自动重连 → 必须手动点。
+   做法：无手势时先静音自动起播保证立刻有画面，用户首次交互后再恢复其音量偏好。 */
+let gestureDone = false;
+function userResumePlay(){
+  gestureDone=true;
+  video.muted=prefs.muted;video.volume=prefs.volume;
+  $('muteBtn').classList.toggle('off',video.muted);
+  if(flvPlayer){video.play().catch(()=>{});hideOverlay();}
+}
+function onFirstGesture(){
+  if(gestureDone)return;
+  gestureDone=true;
+  if(!prefs.muted&&video.muted){video.muted=false;$('muteBtn').classList.remove('off');toast('已恢复声音');}
+  if(flvPlayer&&video.paused){video.play().catch(()=>{});hideOverlay();}
+}
+['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,onFirstGesture,{capture:true}));
+
+// 主播端状态
+let selectedAnchorId = null, currentPushUrl = '';
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2200);}
+function setConn(ok){const c=$('conn');c.classList.toggle('off',!ok);c.querySelector('span').textContent=ok?'服务已连接':'服务未连接';}
+function updateSyncHint(){
+  const el=$('hallHint');
+  if(!el)return;
+  el.innerHTML='<span class="live-dot" aria-hidden="true"></span>'+(statusWsOk?'实时状态推送已就绪':'状态每 20 秒自动同步');
+}
+function log(text,cls){
+  const box=$('chatLog');if(!box)return;
+  const d=document.createElement('div');d.className='msg'+(cls?' '+cls:'');
+  d.innerHTML='<span class="t">'+new Date().toLocaleTimeString()+'</span>'+esc(text);
+  box.appendChild(d);box.scrollTop=box.scrollHeight;
+}
+function showOverlay(title,sub,btn){
+  const o=$('stageOverlay');
+  o.innerHTML='<div class="ov-icon" aria-hidden="true">▶</div><div>'+esc(title)+'</div>'+
+    (sub?'<div class="sub">'+esc(sub)+'</div>':'')+
+    (btn?'<button type="button" onclick="'+btn.fn+'">'+esc(btn.text)+'</button>':'');
+  o.classList.remove('hidden');
+}
+const hideOverlay=()=>$('stageOverlay').classList.add('hidden');
+
+/* ==================== 双端模式切换（单顶栏无 iframe） ==================== */
+function switchMode(k){
+  if(k!=='user'&&k!=='anchor')k='user';
+  currentMode=k;
+  $('tabUser').classList.toggle('on',k==='user');
+  $('tabAnchor').classList.toggle('on',k==='anchor');
+  $('tabUser').setAttribute('aria-selected',String(k==='user'));
+  $('tabAnchor').setAttribute('aria-selected',String(k==='anchor'));
+  try{localStorage.setItem('live_shell_tab',k);}catch(e){}
+
+  if(k==='anchor'){
+    // 切换至主播端时主动释放用户端拉流与弹幕连接
+    leaveRoom();
+    $('homeView').classList.add('hidden');
+    $('roomView').classList.add('hidden');
+    $('anchorView').classList.remove('hidden');
+    $('topSearchBox').classList.add('hidden');
+    renderAnchorList();
+    if(!roomOrder.length)loadHall();
+  }else{
+    $('anchorView').classList.add('hidden');
+    route();
+  }
+}
+
+function refreshCurrentMode(){
+  loadHall();
+}
+
+/* ==================== 数据同步：大厅 & 主播共享房间列表 ==================== */
+async function loadHall(){
+  if(pageClosing||document.hidden)return;
+  try{
+    const resp=await fetch(api('/api/room/hall'),{method:'POST'});
+    if(!resp.ok)throw new Error('HTTP '+resp.status);
+    const j=await resp.json();
+    const list=(j&&j.data)||[];
+    const prev={};Object.keys(rooms).forEach(id=>prev[id]=Number(rooms[id].status));
+    rooms={};roomOrder=list.map(r=>r.id);
+    list.forEach(r=>rooms[r.id]=r);
+
+    if(currentMode==='user'){
+      list.forEach(r=>{
+        const s=Number(r.status);
+        if(prev[r.id]===s||currentRoomId!==r.id)return;
+        if(s!==1){
+          stopFlv();
+          showOverlay('主播暂未开播','直播已结束，开播后会自动恢复',{text:'重试',fn:'retryPlay()'});
+          $('statLine').textContent='—';log('检测到下播，已停止拉流','warn');
+        }else if(!flvPlayer){
+          log('检测到开播，自动恢复播放','ok');retryPlay();
+        }
+      });
+    }
+
+    $('statTotal').textContent=list.length;
+    $('statLive').textContent=list.filter(r=>Number(r.status)===1).length;
+    $('statCfg').textContent=list.filter(r=>r.configured).length;
+    $('anchorRoomCount').textContent=list.length+' 个房间';
+    setConn(true);
+    updateSyncHint();
+
+    if(currentMode==='user'){
+      if(!$('homeView').classList.contains('hidden'))renderCards();
+      if(!$('roomView').classList.contains('hidden')){updateRoomHead();renderReco();}
+    }else{
+      renderAnchorList();
+      if(selectedAnchorId!=null&&rooms[selectedAnchorId])markAnchorSelected(selectedAnchorId);
+    }
+  }catch(e){
+    setConn(false);
+    if(currentMode==='user'&&!$('homeView').classList.contains('hidden')&&!$('roomGrid').children.length){
+      $('roomGrid').innerHTML='<div class="empty"><b>房间列表加载失败</b>'+esc(e.message)+
+        '<br>请确认后端已启动（内置地址 '+esc(BACKEND)+'）</div>';
+    }
+    if(currentMode==='anchor'){
+      $('anchorRoomList').innerHTML='<div class="list-empty">房间列表加载失败<br>'+esc(e.message)+'<br>请检查后端地址或点右上角刷新</div>';
+    }
+  }
+}
+
+/* ==================== 用户端：大厅卡片 ==================== */
+function setStatusFilter(val,btn){
+  statusFilter=val;
+  document.querySelectorAll('.filter-tabs button').forEach(b=>{
+    const active=b===btn;
+    b.classList.toggle('on',active);
+    b.setAttribute('aria-selected',String(active));
+  });
+  renderCards();
+}
+
+function matches(r){
+  if(statusFilter!=='all'&&String(r.status==null?0:r.status)!==statusFilter)return false;
+  const k=$('searchInput').value.trim().toLowerCase();
+  return !k||String(r.roomName||'').toLowerCase().includes(k)||String(r.id).includes(k);
+}
+
+function createCard(r){
+  const el=document.createElement('div');el.className='rcard';el.dataset.id=r.id;
+  el.innerHTML='<div class="cover" style="background:'+coverOf(r.id)+'">'+
+    '<span class="initial">'+esc((r.roomName||'L').charAt(0).toUpperCase())+'</span>'+
+    '<span class="cover-tag"></span>'+
+    '<button class="gear" type="button" aria-label="设置流地址" title="设置该房间流地址">⚙</button>'+
+    '<div class="play-hint"><i>▶</i>点击进入直播间</div></div>'+
+    '<div class="cbody"><div class="rname"></div>'+
+    '<div class="rmeta"><span>房间 #<span class="rid"></span> · 主播 <span class="anchor"></span></span><span class="badge"></span></div>'+
+    '<div class="qfooter"><span class="qlist">默认原画</span><span class="qcfg"></span></div></div>';
+  return el;
+}
+function updateCard(el,r){
+  const s=r.status==null?0:Number(r.status);
+  const tag=el.querySelector('.cover-tag');
+  tag.textContent=s===1?'● 直播中':(STATUS[s]||'未开播');
+  tag.classList.toggle('live',s===1);
+  el.querySelector('.rname').textContent=r.roomName||('房间'+r.id);
+  el.querySelector('.rid').textContent=r.id;
+  el.querySelector('.anchor').textContent=r.anchorId==null?'—':r.anchorId;
+  const b=el.querySelector('.badge');b.className='badge b'+s;b.textContent=STATUS[s]||s;
+  const qsList=r.qualities||[];
+  el.querySelector('.qlist').textContent=qsList.length?'画质: '+qsList.join(' / '):'默认原画';
+  el.querySelector('.qcfg').textContent=r.configured?'已配置':'自动生成';
+  el.querySelector('.qcfg').style.color=r.configured?'var(--green)':'var(--dim)';
+}
+function renderCards(){
+  const grid=$('roomGrid');
+  const ids=roomOrder.filter(id=>rooms[id]&&matches(rooms[id]));
+  [...grid.children].forEach(el=>{if(!ids.includes(Number(el.dataset.id)))el.remove();});
+  if(!ids.length&&grid.querySelector('.empty')===null){
+    grid.innerHTML='<div class="empty"><b>没有匹配的直播间</b>换个关键词或筛选条件试试，或点击右上角刷新</div>';return;
+  }
+  if(ids.length&&grid.querySelector('.empty'))grid.innerHTML='';
+  ids.forEach((id,i)=>{
+    let el=grid.querySelector('[data-id="'+id+'"]');
+    if(!el){el=createCard(rooms[id]);grid.appendChild(el);}
+    updateCard(el,rooms[id]);
+    if(grid.children[i]!==el)grid.insertBefore(el,grid.children[i]||null);
+  });
+}
+$('roomGrid').addEventListener('click',e=>{
+  const card=e.target.closest('.rcard');if(!card)return;
+  const id=Number(card.dataset.id);
+  if(e.target.closest('.gear')){openSettings(id);return;}
+  if(e.target.closest('.cover')||e.target.closest('.rname'))enterRoom(id);
+});
+
+/* ==================== 路由：首页 / 直播间 ==================== */
+function parseHash(){const m=location.hash.match(/^#\/room\/(\d+)/);return m?Number(m[1]):null;}
+function goHome(){
+  if(currentMode!=='user')switchMode('user');
+  if(location.hash==='#/'||location.hash===''){showHome();}
+  else{location.hash='#/';}
+}
+function enterRoom(id){
+  if(currentMode!=='user')switchMode('user');
+  location.hash='#/room/'+id;
+}
+window.addEventListener('hashchange',()=>{if(currentMode==='user')route();});
+async function route(){
+  if(currentMode!=='user')return;
+  const token=++routeToken;
+  const id=parseHash();
+  if(id==null){if(token!==routeToken)return;showHome();return;}
+  if(!rooms[id])await loadHall();
+  if(token!==routeToken||currentMode!=='user')return;
+  await showRoom(id);
+}
+function showHome(){
+  leaveRoom();
+  $('homeView').classList.remove('hidden');
+  $('roomView').classList.add('hidden');
+  $('anchorView').classList.add('hidden');
+  $('topSearchBox').classList.remove('hidden');
+  renderCards();
+}
+function leaveRoom(){
+  stopFlv();
+  if(ws){ws.onclose=null;ws.close();ws=null;}
+  $('danmuLayer').innerHTML='';danmuTracks=[];
+  currentRoomId=null;playInfo=null;currentUrl='';
+}
+async function showRoom(id){
+  const r=rooms[id];
+  if(!r){toast('房间不存在');goHome();return;}
+  if(currentRoomId!==id)leaveRoom();
+  currentRoomId=id;
+  $('homeView').classList.add('hidden');
+  $('roomView').classList.remove('hidden');
+  $('anchorView').classList.add('hidden');
+  $('topSearchBox').classList.add('hidden');
+  $('chatLog').innerHTML='';
+  updateRoomHead();renderReco();
+  connectDanmu(id);
+  await loadPlayInfo(id,true);
+}
+function updateRoomHead(){
+  const r=rooms[currentRoomId];if(!r)return;
+  const s=r.status==null?0:Number(r.status);
+  $('roomTitle').textContent=r.roomName||('房间'+r.id);
+  $('roomSub').textContent='房间 #'+r.id+' · 主播 '+(r.anchorId==null?'—':r.anchorId);
+  const b=$('roomBadge');b.className='badge b'+s;b.textContent=STATUS[s]||s;
+  $('infoId').textContent=r.id;$('infoAnchor').textContent=r.anchorId==null?'—':r.anchorId;
+  $('liveBadge').classList.toggle('hidden',s!==1);
+}
+function renderReco(){
+  const box=$('recoGrid');
+  const list=roomOrder.filter(id=>id!==currentRoomId&&rooms[id]).slice(0,6);
+  box.innerHTML=list.map(id=>{const r=rooms[id],s=r.status==null?0:Number(r.status);
+    return '<div class="mini" onclick="enterRoom('+id+')"><div class="thumb" style="background:'+coverOf(id)+'">'+
+      esc((r.roomName||'L').charAt(0).toUpperCase())+'</div><div><div class="mt">'+esc(r.roomName||('房间'+id))+
+      '</div><div class="ms">'+(s===1?'● 直播中':(STATUS[s]||s))+'</div></div></div>';}).join('')||'<span style="color:var(--muted);font-size:12px">暂无其他直播间</span>';
+}
+
+/* ==================== 播放信息与 HTTP-FLV ==================== */
+async function loadPlayInfo(id,autoPlay){
+  if(pageClosing)return;
+  const seq=++playInfoSeq;   // 多个来源同时触发时，只认最后一次，杜绝并发重复 playFlv
+  try{
+    const j=await (await fetch(api('/api/room/play-info/'+id))).json();
+    if(seq!==playInfoSeq||pageClosing||currentMode!=='user'||currentRoomId!==id||location.hash.indexOf('#/room/')!==0)return;
+    if(!j||!j.data)throw new Error((j&&j.msg)||'无播放信息');
+    playInfo=j.data;
+    qualityMap=playInfo.qualities||{'原画':playInfo.url};
+    qualityNames=Object.keys(qualityMap);
+    if(!qualityNames.includes(currentQuality))currentQuality=qualityNames[0];
+    currentUrl=qualityMap[currentQuality];
+    renderQualityMenu();
+    const r=rooms[id],s=r&&r.status==null?0:Number(r.status);
+    if(s!==1){
+      stopFlv();
+      showOverlay('主播暂未开播','当前状态：'+(STATUS[s]||'—')+'，开播后会自动同步状态',{text:'重试',fn:'retryPlay()'});
+      $('statLine').textContent='—';
+      return;
+    }
+    playFlv(currentUrl);
+    log('已进入「'+(r.roomName||('房间'+id))+'」','ok');
+  }catch(e){
+    if(seq!==playInfoSeq)return;
+    stopFlv();
+    showOverlay('播放信息获取失败',e.message+'（内置后端地址 '+BACKEND+'）',{text:'重试',fn:'retryPlay()'});
+    log('播放信息获取失败：'+e.message,'bad');
+  }
+}
+function renderQualityMenu(){
+  const m=$('qualityMenu');
+  $('qualityBtn').textContent=(currentQuality||'原画')+' ▾';
+  $('infoQuality').textContent=currentQuality||'原画';
+  m.innerHTML=qualityNames.map((n,i)=>'<button type="button" class="q-item '+(n===currentQuality?'active':'')+
+    '" onclick="switchQuality('+i+')">'+esc(n)+'</button>').join('')+
+    (qualityNames.length<2?'<div class="q-tip">只有「原画」一路。可在首页房间卡片右上角 ⚙ 里配置多路清晰度地址。</div>':'');
+}
+function switchQuality(i){
+  currentQuality=qualityNames[i];currentUrl=qualityMap[currentQuality];
+  renderQualityMenu();toggleMenu(null,true);
+  const r=rooms[currentRoomId];
+  if(r&&Number(r.status)!==1){toast('当前未开播，已记住清晰度选择');return;}
+  if(currentUrl)playFlv(currentUrl);
+  toast('已切换至 '+currentQuality);
+}
+function retryPlay(){
+  retryCount=0;
+  if(retryTimer){clearTimeout(retryTimer);retryTimer=null;}
+  if(currentRoomId)loadPlayInfo(currentRoomId,true);
+}
+/* 统一的"恢复播放"入口：可见性恢复 / BFCache / 状态推送都走这里，幂等 */
+function resumePlayback(){
+  if(pageClosing||document.hidden)return;
+  if(typeof currentMode!=='undefined'&&currentMode!=='user')return;
+  if(!currentRoomId||location.hash.indexOf('#/room/')!==0)return;
+  if(flvPlayer){
+    // 连接还在，直接续播，不产生任何新的 SRS 会话
+    if(video.paused)video.play().catch(()=>{});
+    $('bufferingBar').hidden=true;hideOverlay();
+    return;
+  }
+  retryPlay();
+}
+function scheduleRetry(){
+  if(pageClosing||retryTimer||retryCount>=MAX_RETRY)return;
+  const n=retryCount++, d=RETRY_DELAY[Math.min(n,RETRY_DELAY.length-1)];
+  const roomId=currentRoomId;
+  showOverlay('连接不稳定','正在重连（'+(n+1)+' / '+MAX_RETRY+'）…',{text:'立即重试',fn:'retryPlay()'});
+  log('拉流异常，'+(d/1000)+' 秒后第 '+(n+1)+' 次重连','warn');
+  retryTimer=setTimeout(()=>{
+    retryTimer=null;
+    if(pageClosing||document.hidden)return;
+    if(!autoRetrying && currentMode==='user' && currentRoomId===roomId && currentUrl && location.hash.indexOf('#/room/')===0){
+      autoRetrying=true; playFlv(currentUrl); autoRetrying=false;
+    }
+  },d);
+}
+
+video.addEventListener('playing',()=>{if(!flvPlayer)return;gotPicture=true;lastDataAt=Date.now();retryCount=0;
+  hideOverlay();$('bufferingBar').hidden=true;updatePlayBtn();});
+video.addEventListener('waiting',()=>{if(flvPlayer)$('bufferingBar').hidden=false;});
+video.addEventListener('stalled',()=>{if(flvPlayer)$('bufferingBar').hidden=false;});
+video.addEventListener('pause',updatePlayBtn);
+video.addEventListener('play',updatePlayBtn);
+
+function playFlv(url){
+  if(pageClosing)return;
+  // 同一路流已在正常播放：任何恢复/状态事件都不得再建一条 SRS 会话
+  if(flvPlayer && currentUrl===url && video.videoWidth>0 && !video.paused)return;
+  stopFlv();
+  if(!autoRetrying)retryCount=0;
+  const token=++playToken;
+  gotPicture=false;startedAt=Date.now();lastDataAt=startedAt;lastSpeed=0;
+  showOverlay('连接中…','等待流数据，异常时会自动重连，20 秒无画面自动收尾');
+  $('statLine').textContent='连接中…';
+  if(typeof flvjs==='undefined'){showOverlay('播放器组件未加载','请确认 flv.min.js 与本页同目录');log('flv.min.js 未加载','bad');return;}
+  if(!flvjs.isSupported()){showOverlay('浏览器不支持','当前浏览器不支持 flv.js（需 MSE）');log('浏览器不支持 flv.js','bad');return;}
+  // 每次会话带唯一 _cid：SRS 控制台 URL 列可区分连接来自哪次播放
+  const cid='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  flvSessionUrl=url+(url.indexOf('?')>=0?'&':'?')+'_cid='+cid;
+  playAbort=new AbortController();
+  flvPlayer=flvjs.createPlayer({type:'flv',isLive:true,url:flvSessionUrl,cors:true},{
+    enableWorker:false,enableStashBuffer:false,stashInitialSize:128,
+    autoCleanupSourceBuffer:false,lazyLoad:false});
+  flvPlayer.attachMediaElement(video);
+  flvPlayer.on(flvjs.Events.ERROR,(type,detail)=>{if(token!==playToken)return;
+    log('播放错误：'+type+' / '+(detail&&detail.msg?detail.msg:''),'bad');
+    const ET=flvjs.ErrorTypes||{};
+    if(type===ET.NETWORK_ERROR||type===ET.MEDIA_ERROR)scheduleRetry();
+  });
+  if(flvjs.Events.STATISTICS_INFO){
+    flvPlayer.on(flvjs.Events.STATISTICS_INFO,info=>{if(token===playToken&&info&&typeof info.speed==='number')lastSpeed=info.speed;});
+  }
+  flvPlayer.load();
+  setTimeout(captureOwnSession,300);   // 记录本页会话 id，供 stopFlv 精确踢连接
+  // 无手势（刷新）时 Chrome 拒绝带声音的 play()：先静音起播，交互后再恢复声音
+  const hadGesture = navigator.userActivation ? navigator.userActivation.hasBeenActive : gestureDone;
+  video.muted = hadGesture ? prefs.muted : true;
+  video.volume = prefs.volume;
+  $('muteBtn').classList.toggle('off',video.muted);
+  if(!hadGesture&&!prefs.muted)toast('已静音起播，点击页面任意处恢复声音');
+  video.play().catch(err=>{
+    if(err&&err.name==='NotAllowedError'){
+      showOverlay('点击继续播放','浏览器要求先与页面交互才能播放',{text:'▶ 播放',fn:'userResumePlay()'});
+      log('自动播放被拦截，点一下即可继续','warn');
+    }
+  });
+  updatePlayBtn();
+  noDataTimer=setInterval(()=>{
+    if(!flvPlayer){clearInterval(noDataTimer);noDataTimer=null;return;}
+    if(video.videoWidth>0&&video.readyState>=2){
+      gotPicture=true;lastDataAt=Date.now();retryCount=0;$('bufferingBar').hidden=true;
+      // 有数据但被 autoplay 拦住时只提示点击，绝不走"无画面超时 → 自动重连"的慢路径
+      if(video.paused){showOverlay('点击继续播放','浏览器拦截了自动播放，点一下即可',{text:'▶ 播放',fn:'userResumePlay()'});}
+      else hideOverlay();
+      return;
+    }
+    const idle=Date.now()-(gotPicture?lastDataAt:startedAt);
+    if(idle>NO_DATA_TIMEOUT){
+      stopFlv();
+      if(retryCount<MAX_RETRY){log('20 秒无画面，触发自动重连','warn');scheduleRetry();}
+      else{showOverlay('流暂不可用','已重连 '+MAX_RETRY+' 次仍无画面；开播后点「重试」',{text:'重试',fn:'retryPlay()'});
+        log('重连 '+MAX_RETRY+' 次仍无画面，已停止拉流','warn');}
+    }
+  },1000);
+  statsTimer=setInterval(updateStats,1000);
+}
+function stopFlv(){
+  playToken++;
+  // 先中止 HTTP-FLV 的 fetch 长连接，再销毁 player；否则 SRS 侧 flv-play 会话不会释放
+  if(playAbort){try{playAbort.abort();}catch(e){}playAbort=null;}
+  flvSessionUrl='';
+  kickOwnFlvSession();          // 兜底：踢掉 SRS 上本页刚断开、abort 未能释放的会话
+  if(noDataTimer){clearInterval(noDataTimer);noDataTimer=null;}
+  if(statsTimer){clearInterval(statsTimer);statsTimer=null;}
+  if(retryTimer){clearTimeout(retryTimer);retryTimer=null;}
+  if(flvPlayer){
+    try{flvPlayer.pause();flvPlayer.unload();flvPlayer.detachMediaElement();flvPlayer.destroy();}catch(e){}
+    flvPlayer=null;
+  }
+  $('bufferingBar').hidden=true;$('statLine').textContent='—';updatePlayBtn();
+}
+function updateStats(){
+  if(!flvPlayer){$('statLine').textContent='—';return;}
+  const w=video.videoWidth,h=video.videoHeight;
+  let buf=0;try{if(video.buffered.length)buf=Math.max(0,video.buffered.end(video.buffered.length-1)-video.currentTime);}catch(e){}
+  $('statLine').textContent=(w?w+'×'+h:'—')+' · 缓冲 '+buf.toFixed(1)+'s'+
+    (lastSpeed?' · '+lastSpeed.toFixed(0)+' KB/s':'');
+}
+function togglePlay(){if(!flvPlayer){retryPlay();return;}if(video.paused)video.play().catch(()=>{});else video.pause();}
+function updatePlayBtn(){
+  const b=$('playBtn'),playing=flvPlayer&&!video.paused;
+  b.innerHTML=playing?'<svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" fill="currentColor" stroke="none"/></svg>'
+    :'<svg viewBox="0 0 24 24"><polygon points="7,4 20,12 7,20" fill="currentColor" stroke="none"/></svg>';
+}
+function toggleMute(){prefs.muted=!prefs.muted;video.muted=prefs.muted;savePrefs();applyPrefs();}
+function onVolume(){prefs.volume=Number($('volRange').value);video.volume=prefs.volume;
+  if(prefs.volume>0){prefs.muted=false;video.muted=false;}savePrefs();applyPrefs();}
+
+/* ==================== 播放器组件：菜单 / 弹幕 / 剧场 / 截图 ==================== */
+function toggleMenu(id,forceClose){
+  ['qualityMenu','dsetMenu'].forEach(k=>{const el=$(k);
+    if(k===id&&!forceClose)el.classList.toggle('hidden');else el.classList.add('hidden');});
+}
+document.addEventListener('click',e=>{if(!e.target.closest('.pop'))toggleMenu(null,true);});
+function applyPrefs(){
+  document.documentElement.style.setProperty('--danmu-size',prefs.danmuSize+'px');
+  document.documentElement.style.setProperty('--danmu-alpha',String(prefs.danmuAlpha));
+  $('danmuLayer').style.display=prefs.danmu?'':'none';
+  $('danmuBtn').classList.toggle('on',prefs.danmu);$('danmuBtn').classList.toggle('off',!prefs.danmu);
+  $('muteBtn').classList.toggle('off',prefs.muted);
+  $('volRange').value=prefs.volume;
+  $('sizeRange').value=prefs.danmuSize;$('sizeVal').textContent=prefs.danmuSize+'px';
+  $('alphaRange').value=prefs.danmuAlpha;$('alphaVal').textContent=Math.round(prefs.danmuAlpha*100)+'%';
+  [...$('areaSeg').children].forEach(b=>b.classList.toggle('on',b.dataset.v===prefs.danmuArea));
+  [...$('dirSeg').children].forEach(b=>b.classList.toggle('on',b.dataset.v===prefs.danmuDir));
+  document.body.classList.toggle('theater',prefs.theater);
+  $('theaterBtn').classList.toggle('on',prefs.theater);
+}
+function toggleDanmu(){prefs.danmu=!prefs.danmu;savePrefs();applyPrefs();toast(prefs.danmu?'弹幕已开启':'弹幕已关闭');}
+function onDanmuSize(){prefs.danmuSize=Number($('sizeRange').value);danmuTracks=[];savePrefs();applyPrefs();}
+function onDanmuAlpha(){prefs.danmuAlpha=Number(Number($('alphaRange').value).toFixed(1));savePrefs();applyPrefs();}
+function onDanmuArea(v){prefs.danmuArea=v;savePrefs();applyPrefs();danmuTracks=[];}
+function onDanmuDir(v){prefs.danmuDir=v;savePrefs();applyPrefs();danmuTracks=[];
+  toast(v==='ltr'?'弹幕从左向右划过':'弹幕从右向左划过（常规）');}
+function toggleTheater(){prefs.theater=!prefs.theater;savePrefs();applyPrefs();}
+function toggleFullscreen(){const s=$('stage');
+  if(document.fullscreenElement)document.exitFullscreen();else if(s.requestFullscreen)s.requestFullscreen().catch(()=>toast('全屏失败'));}
+async function togglePip(){
+  try{if(document.pictureInPictureElement)await document.exitPictureInPicture();
+    else if(video.requestPictureInPicture&&video.videoWidth)await video.requestPictureInPicture();
+    else toast('当前无画面或浏览器不支持画中画');}catch(e){toast('画中画失败：'+e.message);}
+}
+function capture(){
+  if(!video.videoWidth){toast('当前无画面，无法截图');return;}
+  try{const c=document.createElement('canvas');c.width=video.videoWidth;c.height=video.videoHeight;
+    c.getContext('2d').drawImage(video,0,0);const a=document.createElement('a');
+    a.download='live_'+(currentRoomId||'x')+'_'+Date.now()+'.png';a.href=c.toDataURL('image/png');a.click();toast('截图已保存');}
+  catch(e){toast('截图失败：'+e.message);}
+}
+
+/* ==================== 弹幕 WebSocket ==================== */
+let danmuTracks = [];
+function connectDanmu(roomId){
+  if(ws){ws.onclose=null;ws.close();ws=null;}
+  const u=wsBase()+'/ws/danmu/'+roomId;
+  $('wsState').textContent='连接中…';
+  try{
+    ws=new WebSocket(u);
+    ws.onopen=()=>{$('wsState').textContent='已连接';log('弹幕已连接','ok');};
+    ws.onmessage=e=>{showDanmu(e.data);log('弹幕：'+e.data);};
+    ws.onclose=()=>{$('wsState').textContent='已断开';};
+    ws.onerror=()=>{log('弹幕连接异常','bad');};
+  }catch(e){$('wsState').textContent='连接失败';log('弹幕连接失败：'+e.message,'bad');}
+}
+function showDanmu(text){
+  if(!prefs.danmu||document.hidden)return;
+  const layer=$('danmuLayer');
+  const w=layer.clientWidth||900, h=layer.clientHeight||440;
+  const ratio=prefs.danmuArea==='quarter'?0.25:(prefs.danmuArea==='half'?0.5:0.85);
+  const lineH=Math.max(28,prefs.danmuSize*1.5);
+  const trackCount=Math.max(1,Math.floor((h*ratio-16)/lineH));
+  const now=performance.now();
+  let ti=0,best=Infinity;
+  for(let i=0;i<trackCount;i++){
+    const t=danmuTracks[i]||0;
+    if(t<best){best=t;ti=i;}
+    if(t<=now){ti=i;break;}
+  }
+  const el=document.createElement('span');el.className='danmu';el.textContent=text;
+  el.style.left='0';el.style.top=(8+ti*lineH)+'px';
+  layer.appendChild(el);
+  const ew=el.offsetWidth||120;
+  const speed=115+Math.random()*45;
+  const dur=(w+ew+16)/speed;
+  const offLeft=(-ew-16)+'px';
+  el.style.setProperty('--fly-from',prefs.danmuDir==='rtl'?w+'px':offLeft);
+  el.style.setProperty('--fly-to',prefs.danmuDir==='rtl'?offLeft:w+'px');
+  el.style.animationDuration=dur.toFixed(2)+'s';
+  danmuTracks[ti]=now+(ew/speed)*1000+320;
+  el.addEventListener('animationend',()=>el.remove());
+}
+function sendDanmu(){
+  const v=$('danmuInput').value.trim();if(!v)return;
+  if(!ws||ws.readyState!==WebSocket.OPEN){log('弹幕未连接','bad');return;}
+  ws.send(v);$('danmuInput').value='';
+}
+
+/* ==================== 房间流地址设置 ==================== */
+let settingRoomId=null;
+function showSettingErr(msg){
+  const el=$('settingErr');
+  if(!msg){el.classList.add('hidden');el.textContent='';return;}
+  el.textContent=msg;el.classList.remove('hidden');
+}
+async function openSettings(id){
+  settingRoomId=id;
+  const r=rooms[id];
+  $('setRoomName').textContent=r?(r.roomName||('房间'+id))+' · #'+id:'#'+id;
+  $('setPlayUrl').value='';$('setQualityUrls').value='';
+  showSettingErr('');
+  try{const j=await (await fetch(api('/api/room/play-info/'+id))).json();
+    if(j&&j.data){$('setPlayUrl').value=j.data.playUrl||'';$('setQualityUrls').value=j.data.qualityUrls||'';}}
+  catch(e){toast('读取配置失败：'+e.message);}
+  $('settingMask').classList.remove('hidden');
+}
+function closeSettings(){$('settingMask').classList.add('hidden');settingRoomId=null;showSettingErr('');}
+async function saveSettings(){
+  const id=settingRoomId;
+  if(id==null)return;
+  const playUrl=$('setPlayUrl').value.trim();
+  const qualityUrls=$('setQualityUrls').value.trim();
+  if(qualityUrls){
+    try{
+      const parsed=JSON.parse(qualityUrls);
+      if(!parsed||typeof parsed!=='object'||Array.isArray(parsed)){
+        showSettingErr('清晰度地址必须是 JSON 对象，例如 {"原画":"http://.../a.flv"}');
+        return;
+      }
+    }catch(e){
+      showSettingErr('清晰度地址 JSON 格式不正确：'+e.message);
+      return;
+    }
+  }
+  showSettingErr('');
+  const btn=$('saveSettingBtn');btn.disabled=true;btn.textContent='保存中…';
+  try{
+    const j=await (await fetch(api('/api/room/set-play-url'),{method:'POST',
+      headers:{'Content-Type':'application/json'},body:JSON.stringify({roomId:id,playUrl,qualityUrls})})).json();
+    if(!j||!j.success){showSettingErr((j&&j.msg)||'保存失败');return;}
+    toast('流地址已保存到后端');
+    closeSettings();await loadHall();
+    if(currentRoomId===id){currentQuality='';await loadPlayInfo(id,true);}
+  }catch(e){showSettingErr('保存失败：'+e.message);}
+  finally{btn.disabled=false;btn.textContent='保存到后端';}
+}
+function clearSettings(){$('setPlayUrl').value='';$('setQualityUrls').value='';showSettingErr('');toast('已清空输入，点「保存到后端」生效');}
+
+/* ==================== 主播端：推流管理 ==================== */
+function renderAnchorList(){
+  const box=$('anchorRoomList');
+  if(!roomOrder.length){box.innerHTML='<div class="list-empty">暂无直播间</div>';return;}
+  box.innerHTML=roomOrder.map(id=>{
+    const r=rooms[id], s=r.status==null?0:Number(r.status);
+    return '<div class="ritem'+(selectedAnchorId===id?' on':'')+'" data-id="'+id+'" onclick="selectAnchorRoom('+id+')">'+
+      '<div class="thumb" style="background:'+coverOf(id)+'">'+esc((r.roomName||'L').charAt(0).toUpperCase())+'</div>'+
+      '<div class="rmeta"><div class="rname-a">'+esc(r.roomName||('房间'+id))+'</div>'+
+      '<div class="rsub-a"><span class="st st'+s+'">'+(STATUS[s]||s)+'</span><span>·</span><span>主播 '+(r.anchorId==null?'—':esc(r.anchorId))+'</span></div></div>'+
+      '<div class="arrow">›</div></div>';
+  }).join('');
+}
+
+function markAnchorSelected(id){
+  [...$('anchorRoomList').children].forEach(el=>el.classList.toggle('on', Number(el.dataset.id)===id));
+}
+
+function splitPushUrl(raw){
+  const m=raw.match(/\/live\/(.+)$/)||raw.match(/^rtmps?:\/\/[^/]+\/[^/?]+\/(.+)$/i);
+  return m?m[1]:raw;
+}
+
+async function copyText(val){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    try{await navigator.clipboard.writeText(val);return;}catch(e){}
+  }
+  const ta=document.createElement('textarea');
+  ta.value=val;ta.setAttribute('readonly','');
+  ta.style.position='fixed';ta.style.top='0';ta.style.left='-9999px';
+  document.body.appendChild(ta);ta.focus();ta.select();
+  const ok=document.execCommand('copy');ta.remove();
+  if(!ok)throw new Error('copy_failed');
+}
+
+async function copyField(inputId,label,btn){
+  const val=$(inputId).value.trim();
+  if(!val)return;
+  try{
+    await copyText(val);
+    const old=btn.textContent;
+    btn.textContent='已复制';
+    toast('已复制'+label);
+    setTimeout(()=>{btn.textContent=old;},1600);
+  }catch(e){toast('复制失败，请手动选中复制');}
+}
+
+async function copyFullPushUrl(){
+  if(!currentPushUrl){toast('暂无可复制的推流地址');return;}
+  try{await copyText(currentPushUrl);toast('已复制完整推流地址');}
+  catch(e){toast('复制失败，请手动复制');}
+}
+
+function refreshCurrentPushUrl(){
+  if(selectedAnchorId!=null)selectAnchorRoom(selectedAnchorId);
+}
+
+async function selectAnchorRoom(id){
+  if(!rooms[id])return;
+  selectedAnchorId=id;
+  markAnchorSelected(id);
+  const r=rooms[id];
+  $('addrEmpty').classList.add('hidden');
+  $('addrBody').classList.remove('hidden');
+  $('addrRoomName').textContent=r.roomName||('房间'+id);
+  $('addrRoomId').textContent='房间 #'+id;
+  $('fServer').value=PUSH_SERVER;
+  $('fKey').value='';
+  $('fKey').placeholder='正在获取带签名地址…';
+  $('copyKeyBtn').disabled=true;
+  currentPushUrl='';
+  try{
+    const resp=await fetch(api('/api/room/push-url/'+id));
+    if(!resp.ok)throw new Error('HTTP '+resp.status);
+    const j=await resp.json();
+    if(!j||!j.data)throw new Error((j&&j.msg)||'无推流地址');
+    if(selectedAnchorId!==id)return;
+    currentPushUrl=j.data;
+    $('fKey').value=splitPushUrl(j.data);
+    $('fKey').placeholder='—';
+    $('copyKeyBtn').disabled=false;
+    setConn(true);
+  }catch(e){
+    $('fKey').placeholder='获取失败';
+    setConn(false);
+    toast('获取推流地址失败：'+e.message);
+  }
+}
+
+/* ==================== 启动与生命周期 ==================== */
+applyPrefs();
+$('fServer').value=PUSH_SERVER;
+
+let savedMode='user';
+try{savedMode=localStorage.getItem('live_shell_tab')||'user';}catch(e){}
+switchMode(savedMode==='anchor'?'anchor':'user');
+loadHall().then(()=>{if(currentMode==='user')route();});
+
+let hallTicks = 0;
+function scheduleHall(){
+  if(hallTimer||pageClosing)return;
+  hallTimer=setTimeout(async()=>{
+    hallTimer=null;
+    if(!pageClosing&&!document.hidden&&!statusWsOk){
+      await loadHall();
+      if(++hallTicks%6===0)connectStatusWs();
+    }
+    scheduleHall();
+  },HALL_IV_HOME);
+}
+function connectStatusWs(){
+  if(pageClosing)return;
+  const u=BACKEND.replace(/^http/,'ws')+'/ws/room-status';
+  try{
+    statusWs=new WebSocket(u);
+    statusWs.onopen=()=>{statusWsOk=true;updateSyncHint();loadHall();};
+    statusWs.onmessage=()=>{if(!pageClosing&&!document.hidden)loadHall();};
+    statusWs.onclose=()=>{
+      if(statusWs===null)return;
+      statusWsOk=false;statusWs=null;updateSyncHint();scheduleHall();
+    };
+    statusWs.onerror=()=>{};
+  }catch(e){statusWsOk=false;updateSyncHint();scheduleHall();}
+}
+connectStatusWs();
+scheduleHall();
+
+function releasePlayback(){
+  pageClosing=true;
+  try{if(hallTimer){clearTimeout(hallTimer);hallTimer=null;}}catch(e){}
+  try{if(statusWs){statusWs.onclose=null;statusWs.close();statusWs=null;}}catch(e){}
+  try{stopFlv();}catch(e){}
+  try{if(ws){ws.onclose=null;ws.close();ws=null;}}catch(e){}
+}
+window.addEventListener('pagehide',releasePlayback);
+window.addEventListener('beforeunload',releasePlayback);
+window.addEventListener('pageshow',e=>{
+  if(e.persisted){pageClosing=false;resumePlayback();}
+});
+/* 切标签页 / 最小化：保持同一条 HTTP-FLV 连接，回来直接续播，绝不新建。
+   flv.min.js 在 Chrome 下 destroy() 不会真正断开 HTTP-FLV fetch 长连接
+   （FetchStreamLoader.abort 在 kBuffering 时故意不调 AbortController.abort），
+   SRS 侧 flv-play 会话会一直 alive；旧逻辑"隐藏即 destroy、回来即 retryPlay"
+   于是每切一次就多留一条会话，同一路流被复制多份 → 带宽打满、播放卡顿。
+   只有真正关闭页面/离开房间（pagehide → stopFlv）才释放，此时浏览器关闭 TCP，
+   SRS 能在 1s 内感知。后台标签保留 1 条连接是换取"零重复连接"的必要取舍。 */
+document.addEventListener('visibilitychange',()=>{
+  if(pageClosing)return;
+  if(document.hidden){
+    if(hallTimer){clearTimeout(hallTimer);hallTimer=null;}   // 隐藏时停轮询
+    // 弹幕 WS 可安全关闭（后端 9090，不占 SRS 出口带宽）
+    try{if(ws){ws.onclose=null;ws.close();ws=null;}}catch(e){}
+  }else{
+    loadHall();scheduleHall();
+    if(currentMode==='user'&&currentRoomId&&location.hash.indexOf('#/room/')===0){
+      if(!ws)connectDanmu(currentRoomId);
+      resumePlayback();
+    }
+  }
+});
+</script>
+</body>
+</html>
